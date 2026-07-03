@@ -1,5 +1,41 @@
 # CLAUDE.md
 
+
+---
+
+## ⚠️ 必須: グローバルMCPルールの確認
+
+**重要**: Claude Code起動時、プロジェクト作業開始前に、必ず以下のグローバルルールを読み込んでください。
+
+### グローバルルールの読み込み手順
+
+1. **MCP設定ルールの確認**
+   ```javascript
+   mcp__memory__search_nodes({ query: "[グローバル] MCP設定ルール" })
+   ```
+
+2. **Memory MCP使い方の確認**
+   ```javascript
+   mcp__memory__search_nodes({ query: "[グローバル] Memory MCP使い方" })
+   ```
+
+3. **Graphiti MCP使い方の確認**
+   ```javascript
+   mcp__memory__search_nodes({ query: "[グローバル] Graphiti MCP使い方" })
+   ```
+
+### MCP設定ファイルの検証
+
+このプロジェクトのMCP設定を確認:
+
+- ✅ .mcp.jsonが存在する場合、環境変数`MEMORY_FILE_PATH`が設定されているか確認
+- ✅ Memory MCPストレージパス: `/Users/kinya/Desktop/claude/.mcp-data/memory.json`
+- ✅ Graphiti MCPは必要に応じてプロジェクト固有のGROUP_IDを使用
+
+**これらのルールを守らないとデータ分離問題が発生します。**
+
+---
+
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 ## Development Environment
@@ -30,15 +66,48 @@ python discord_bot.py
 
 ## Architecture
 
-The bot is structured as a simple Discord client that:
-- Listens for messages in Discord threads
-- Responds with "こんにちは" to any non-bot message in threads
-- Implements safety checks to prevent infinite loops with other bots
+The bot is structured as a single-file Discord client that responds to messages in both text channels and threads with "こんにちは". Key architectural elements:
+
+- **Event-driven design**: Uses discord.py's `@client.event` decorators for `on_ready`, `on_message`, and `on_error`
+- **Comprehensive logging**: Dual output to both `discord_bot.log` file and console with structured format
+- **Bot safety mechanisms**: Prevents infinite loops by ignoring messages from itself and other bots
+- **Environment validation**: Startup validation ensures Discord token is present before attempting connection
+- **Channel flexibility**: Responds in both `discord.TextChannel` and `discord.Thread` instances
 
 ### Core Components
-- `discord_bot.py`: Main bot file with event handlers
-- Bot safety: Ignores messages from itself and other bots to prevent loops
-- Environment variable management through python-dotenv
+- `discord_bot.py`: Single main file containing all bot logic and event handlers
+- Logging system writes to both file and stdout with detailed message tracking
+- Required privileged intent: `message_content = True` for reading message contents
+
+## Common Development Commands
+
+### Local Development
+```bash
+# Setup and run
+python3 -m venv discord_bot_env
+source discord_bot_env/bin/activate
+pip install -r requirements.txt
+cp .env.example .env  # Add your Discord token
+python discord_bot.py
+
+# View logs in real-time
+tail -f discord_bot.log
+```
+
+### Docker Development
+```bash
+# Quick start
+docker-compose up -d
+
+# View logs
+docker-compose logs -f
+
+# Rebuild after code changes
+docker-compose down && docker-compose up --build -d
+
+# Access running container
+docker-compose exec discord-bot /bin/bash
+```
 
 ## Environment Variables
 - `DISCORD_BOT_TOKEN`: Required Discord bot token for authentication
